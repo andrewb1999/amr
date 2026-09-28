@@ -10,6 +10,7 @@
 #   ./build.sh -profile <v80|rave>
 #   ./build.sh -xsa <path_to_xsa> -profile <v80|rave>
 #   ./build.sh -sdt <path_to_sdt> -profile <v80|rave>
+#   ./build.sh -profile <v80|rave> -bd-only
 
 set -Eeuo pipefail
 
@@ -18,6 +19,8 @@ PROFILE="rave"
 USE_XSA=false
 USE_SDT=false
 SDT=""
+BD_ONLY=false
+AMR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Vivado designs repo. Defaults to the public GitHub mirror; pass -internal
 # to clone from the Xilinx gitenterprise mirror instead.
@@ -40,6 +43,10 @@ print_help() {
 	  -sdt <path>         SDT folder path
 	  -internal           Clone amr_vivado_designs from the internal
 	                      gitenterprise mirror instead of public GitHub
+	  -bd-only            Clone amr_vivado_designs and build only the Vivado
+	                      project and block design (no implementation, no
+	                      XSA, no AMC or AMI build); the project is left in
+	                      build_<profile>/amr_vivado_designs/<platform>/project
 	  -h, -help, --help   Show this help message
 
 	Examples:
@@ -98,6 +105,10 @@ while [[ $# -gt 0 ]]; do
 		HW_REPO_URL="${HW_REPO_URL_INTERNAL}"
 		echo "Using internal repo=${HW_REPO_URL}"
 		;;
+	-bd-only)
+		BD_ONLY=true
+		echo "Building the block design only"
+		;;
 	*)
 		echo "Warning: Unknown option '$1' (ignored)"
 		;;
@@ -107,6 +118,11 @@ done
 
 if $USE_XSA && $USE_SDT; then
 	echo "Error: -xsa and -sdt are mutually exclusive"
+	exit 1
+fi
+
+if $BD_ONLY && ($USE_XSA || $USE_SDT); then
+	echo "Error: -bd-only builds the hardware design from source; it cannot take -xsa or -sdt"
 	exit 1
 fi
 
@@ -126,6 +142,13 @@ if ! $USE_XSA && ! $USE_SDT; then
 	echo "Cloning ${HW_REPO_URL}"
 	git clone "${HW_REPO_URL}" amr_vivado_designs
 	cd "amr_vivado_designs/${platform_path}"
+	if $BD_ONLY; then
+		# the project and block design only (scripts/hw_bd_only.tcl runs main.tcl up to its implementation)
+		vivado -mode batch -notrace -nojournal -log bd_only.log -source "${AMR_ROOT}/scripts/hw_bd_only.tcl" -tclargs -jobs "${JOBS:-8}"
+		echo "Block design project: $(realpath "project/$(basename "${platform_path}").xpr")"
+		popd
+		exit 0
+	fi
 	make xsa
 	XSA="$(realpath "project/$(basename "${platform_path}").xsa")"
 	USE_XSA=true
