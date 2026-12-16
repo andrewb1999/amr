@@ -27,6 +27,8 @@ AMR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HW_REPO_URL_PUBLIC="https://github.com/Xilinx/amr_vivado_designs.git"
 HW_REPO_URL_INTERNAL="https://gitenterprise.xilinx.com/PAEG/amr_vivado_designs.git"
 HW_REPO_URL="${HW_REPO_URL_PUBLIC}"
+# The commit -bd-only checks out: the one RapidArray's shell was built from
+HW_REPO_COMMIT_BD_ONLY="4b7d244758c683ec4c45f357e65511c25cff8f38"
 
 # Profile name -> repo-relative path to the Vivado platform directory
 declare -A PROFILE_PLATFORM_PATHS=(
@@ -141,6 +143,9 @@ if ! $USE_XSA && ! $USE_SDT; then
 	platform_path="${PROFILE_PLATFORM_PATHS[$PROFILE]}"
 	echo "Cloning ${HW_REPO_URL}"
 	git clone "${HW_REPO_URL}" amr_vivado_designs
+	if $BD_ONLY; then
+		git -C amr_vivado_designs checkout -q "${HW_REPO_COMMIT_BD_ONLY}"
+	fi
 	cd "amr_vivado_designs/${platform_path}"
 	if $BD_ONLY; then
 		# the project and block design only (scripts/hw_bd_only.tcl runs main.tcl up to its implementation)
