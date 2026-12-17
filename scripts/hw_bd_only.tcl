@@ -8,7 +8,7 @@
 # its implementation step: the project (part, board, segmented configuration, IP repository,
 # constraints), the block design, its wrapper and its generated output products come from AMR's
 # own script, and no run is launched. The project is left in ./project for a caller to open,
-# extend and implement (RapidSA precompiles it as a placed-and-routed macro).
+# extend and implement (RapidArray precompiles it as a placed-and-routed macro).
 
 set main_tcl [file normalize ./scripts/main.tcl]
 if {![file exists $main_tcl]} {
